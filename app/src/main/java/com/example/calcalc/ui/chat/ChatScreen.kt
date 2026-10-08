@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -90,6 +91,7 @@ fun ChatScreen(
     var tableExpanded by remember { mutableStateOf(true) }
     var showAttachSheet by remember { mutableStateOf(false) }
     var showCamera by remember { mutableStateOf(args.openCamera) }
+    var showManualSheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(state.finished) { if (state.finished) onDone() }
@@ -175,8 +177,9 @@ fun ChatScreen(
             InputBar(
                 value = input,
                 onValueChange = { input = it },
-                enabled = !state.sending && !state.loading,
+                enabled = !state.sending && !state.loading && !state.saving,
                 onAttach = { showAttachSheet = true },
+                onManualEntry = { showManualSheet = true },
                 onSend = {
                     // Collapsing on send keeps the newest messages visible on a short screen.
                     tableExpanded = false
@@ -206,6 +209,16 @@ fun ChatScreen(
             )
             Box(Modifier.navigationBarsPadding())
         }
+    }
+
+    if (showManualSheet) {
+        ManualEntrySheet(
+            onDismiss = { showManualSheet = false },
+            onSave = { rows ->
+                showManualSheet = false
+                viewModel.saveManual(rows)
+            },
+        )
     }
 
     if (showCamera) {
@@ -338,6 +351,7 @@ private fun InputBar(
     onValueChange: (String) -> Unit,
     enabled: Boolean,
     onAttach: () -> Unit,
+    onManualEntry: () -> Unit,
     onSend: () -> Unit,
 ) {
     Row(
@@ -357,6 +371,11 @@ private fun InputBar(
             leadingIcon = {
                 IconButton(onClick = onAttach, enabled = enabled) {
                     Icon(Icons.Default.AddAPhoto, contentDescription = "Add a photo")
+                }
+            },
+            trailingIcon = {
+                IconButton(onClick = onManualEntry, enabled = enabled) {
+                    Icon(Icons.Default.EditNote, contentDescription = "Add items manually")
                 }
             },
             modifier = Modifier.weight(1f),

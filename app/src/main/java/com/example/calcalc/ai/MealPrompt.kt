@@ -23,6 +23,8 @@ object MealPrompt {
           correction made so far in the conversation. Never return only the change.
         - If the user removes an item, omit it from the list. If they correct a quantity,
           return the corrected item.
+        - Never change the calories or quantity of an item already in the list unless the
+          user asks for that item to change. Some items were typed in by the user by hand.
         - Use metric units in `quantity` (g, ml, or natural counts like "2 slices").
         - `calories` is total kcal for the stated quantity, not per 100 g.
         - Estimate macros when you reasonably can; leave them null when you cannot.

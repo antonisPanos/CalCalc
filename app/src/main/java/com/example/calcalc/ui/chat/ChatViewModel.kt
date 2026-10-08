@@ -231,6 +231,26 @@ class ChatViewModel(
     fun finish() {
         val current = _state.value
         if (!current.canFinish) return
+        save(current)
+    }
+
+    /**
+     * Adds hand-typed rows and commits the entry at once, with no model round-trip — the
+     * fallback for when the Gemini quota is spent. Leaving the screen on success means no
+     * later turn can replace the rows with the model's own list.
+     */
+    fun saveManual(rows: List<FoodItem>) {
+        val current = _state.value
+        if (rows.isEmpty() || current.sending || current.saving) return
+        val updated = current.copy(items = current.items + rows)
+        // Should the save fail, the rows stay in the table for Done to retry; tell the model
+        // about them too, in case the user goes back to chatting instead.
+        history += GeminiRepository.ROLE_MODEL to TurnInput(text = encodeItems(updated.items))
+        _state.value = updated
+        save(updated)
+    }
+
+    private fun save(current: ChatUiState) {
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             runCatching { repo.saveEntry(current.entryId, current.date, current.items, source) }
