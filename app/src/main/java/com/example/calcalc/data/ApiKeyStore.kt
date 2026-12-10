@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.calcalc.ai.MealPrompt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -30,17 +31,31 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 class ApiKeyStore(private val context: Context) {
 
     private val keyPref = stringPreferencesKey("gemini_api_key_encrypted")
+    private val modelPref = stringPreferencesKey("gemini_model")
 
     val apiKeyFlow: Flow<String?> = context.settingsDataStore.data.map { prefs ->
         prefs[keyPref]?.let { decryptOrNull(it) }
     }
 
+    val modelFlow: Flow<String> = context.settingsDataStore.data.map { prefs ->
+        MealPrompt.modelOption(prefs[modelPref]).id
+    }
+
     suspend fun currentKey(): String? = apiKeyFlow.first()
+
+    suspend fun currentModel(): String = modelFlow.first()
 
     suspend fun setApiKey(key: String) {
         val trimmed = key.trim()
         context.settingsDataStore.edit { prefs ->
             if (trimmed.isEmpty()) prefs.remove(keyPref) else prefs[keyPref] = encrypt(trimmed)
+        }
+    }
+
+    suspend fun setModel(modelId: String) {
+        val valid = MealPrompt.modelOption(modelId).id
+        context.settingsDataStore.edit { prefs ->
+            prefs[modelPref] = valid
         }
     }
 

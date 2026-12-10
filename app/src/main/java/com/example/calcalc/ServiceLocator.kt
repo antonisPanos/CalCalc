@@ -27,7 +27,12 @@ object ServiceLocator {
     val apiKeyStore: ApiKeyStore by lazy { ApiKeyStore(appContext) }
 
     val geminiRepository: GeminiRepository by lazy {
-        GeminiRepository(GeminiClient.create(), { apiKeyStore.currentKey() }, GeminiClient.moshi)
+        GeminiRepository(
+            api = GeminiClient.create(),
+            apiKeyProvider = { apiKeyStore.currentKey() },
+            moshi = GeminiClient.moshi,
+            modelProvider = { apiKeyStore.currentModel() },
+        )
     }
 
     @Volatile private var cachedRepo: Pair<String, UserDataRepository>? = null

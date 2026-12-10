@@ -61,7 +61,7 @@ Everything is dark mode only.
 | UI | Kotlin + Jetpack Compose, Material 3, Navigation3 |
 | Auth | Firebase Auth via Google Sign-In (Credential Manager) |
 | Storage | Firestore only — its persistent cache is the offline layer, so there is no local DB |
-| AI | Gemini REST (`gemini-3.6-flash`) via Retrofit/Moshi, with a `responseSchema` forcing structured JSON |
+| AI | Gemini REST (`gemini-4-hydrogen` default, switchable in Profile to `gemini-3.8-flash` / `gemini-3.5-flash-lite`) via Retrofit/Moshi, with `thinkingConfig` and `responseSchema` forcing structured JSON |
 | Camera | CameraX in-app capture, plus the system photo picker |
 | API key | Encrypted with an Android Keystore AES-GCM key, stored in DataStore |
 | Reminders | AlarmManager + a broadcast receiver, with the schedule mirrored to SharedPreferences |

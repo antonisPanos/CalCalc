@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.calcalc.ServiceLocator
+import com.example.calcalc.ai.MealPrompt
 import com.example.calcalc.data.model.ActivityLevel
 import com.example.calcalc.data.model.Goal
 import com.example.calcalc.data.model.Sex
@@ -172,6 +173,7 @@ fun ProfileScreen(
 private fun ApiKeySection() {
     val scope = rememberCoroutineScope()
     val store = ServiceLocator.apiKeyStore
+    val selectedModelId by store.modelFlow.collectAsStateWithLifecycle(initialValue = MealPrompt.MODEL)
     var key by remember { mutableStateOf("") }
     var reveal by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -215,5 +217,18 @@ private fun ApiKeySection() {
         status?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
+
+        Text(
+            "AI model",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        CardChoice(
+            options = MealPrompt.MODELS,
+            selected = MealPrompt.modelOption(selectedModelId),
+            title = { it.label },
+            detail = { it.detail },
+            onSelect = { option -> scope.launch { store.setModel(option.id) } },
+        )
     }
 }

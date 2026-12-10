@@ -28,6 +28,8 @@ class GeminiRepositoryTest {
 
     private fun repo(
         apiKey: String? = "test-key",
+        model: String? = null,
+        onRequest: (String, GeminiRequest) -> Unit = { _, _ -> },
         respond: suspend () -> GeminiResponse,
     ) = GeminiRepository(
         api = object : GeminiApi {
@@ -35,10 +37,14 @@ class GeminiRepositoryTest {
                 model: String,
                 apiKey: String,
                 body: GeminiRequest,
-            ): GeminiResponse = respond()
+            ): GeminiResponse {
+                onRequest(model, body)
+                return respond()
+            }
         },
         apiKeyProvider = { apiKey },
         moshi = moshi,
+        modelProvider = { model },
     )
 
     private fun jsonResponse(json: String) = GeminiResponse(
@@ -158,6 +164,60 @@ class GeminiRepositoryTest {
         val result = repo { throw httpError(401) }.sendTurn(emptyList(), TurnInput("eggs"))
 
         assertTrue((result.exceptionOrNull() as GeminiError).isRetryable.not())
+    }
+
+    @Test
+    fun `defaults to gemini-4-hydrogen with LOW thinking and omits temperature`() = runTest {
+        var sentModel: String? = null
+        var sentBody: GeminiRequest? = null
+
+        val result = repo(
+            onRequest = { model, body -> sentModel = model; sentBody = body },
+        ) { jsonResponse("""{"reply":"OK","items":[]}""") }
+            .sendTurn(emptyList(), TurnInput("coffee"))
+
+        assertTrue(result.isSuccess)
+        assertEquals("gemini-4-hydrogen", sentModel)
+        assertEquals("LOW", sentBody!!.generationConfig.thinkingConfig?.thinkingLevel)
+        assertEquals(null, sentBody!!.generationConfig.temperature)
+    }
+
+    @Test
+    fun `honors selected model and its thinking level`() = runTest {
+        var sentModel: String? = null
+        var sentBody: GeminiRequest? = null
+
+        val result = repo(
+            model = "gemini-3.5-flash-lite",
+            onRequest = { model, body -> sentModel = model; sentBody = body },
+        ) { jsonResponse("""{"reply":"OK","items":[]}""") }
+            .sendTurn(emptyList(), TurnInput("coffee"))
+
+        assertTrue(result.isSuccess)
+        assertEquals("gemini-3.5-flash-lite", sentModel)
+        assertEquals("MINIMAL", sentBody!!.generationConfig.thinkingConfig?.thinkingLevel)
+    }
+
+    @Test
+    fun `skips thought parts when reading structured JSON`() = runTest {
+        val response = GeminiResponse(
+            candidates = listOf(
+                Candidate(
+                    content = Content(
+                        parts = listOf(
+                            Part(text = "Thinking about calories...", thought = true),
+                            Part(text = """{"reply":"Logged an apple.","items":[{"name":"Apple","quantity":"1 medium","calories":95}]}"""),
+                        )
+                    )
+                )
+            )
+        )
+
+        val parse = repo { response }.sendTurn(emptyList(), TurnInput("an apple")).getOrThrow()
+
+        assertEquals("Logged an apple.", parse.reply)
+        assertEquals(1, parse.items.size)
+        assertEquals(95, parse.items[0].calories)
     }
 
     private fun httpError(code: Int, body: String = "{}") = HttpException(

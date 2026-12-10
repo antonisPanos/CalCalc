@@ -21,6 +21,7 @@ data class Content(
 @JsonClass(generateAdapter = true)
 data class Part(
     val text: String? = null,
+    val thought: Boolean? = null,
     val inlineData: InlineData? = null,
 )
 
@@ -32,11 +33,17 @@ data class InlineData(
 )
 
 @JsonClass(generateAdapter = true)
+data class ThinkingConfig(
+    val thinkingLevel: String,
+)
+
+@JsonClass(generateAdapter = true)
 data class GenerationConfig(
     val temperature: Double? = null,
     val responseMimeType: String? = null,
     /** OpenAPI-subset schema; built in [MealPrompt.RESPONSE_SCHEMA]. */
     val responseSchema: Map<String, Any>? = null,
+    val thinkingConfig: ThinkingConfig? = null,
 )
 
 // --- Response ---

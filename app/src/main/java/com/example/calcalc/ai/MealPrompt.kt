@@ -1,5 +1,12 @@
 package com.example.calcalc.ai
 
+data class GeminiModelOption(
+    val id: String,
+    val label: String,
+    val detail: String,
+    val thinkingLevel: String,
+)
+
 /**
  * The model is asked to return the *complete* item list on every turn, not a diff.
  * "Actually make that three eggs" or "drop the fries" then needs no merge logic on our
@@ -9,10 +16,34 @@ object MealPrompt {
 
     /**
      * Google retires older models for new API keys without warning — 2.5-flash now answers
-     * 404 for keys created after its cutoff. If this starts 404-ing, the error surfaced in
-     * chat carries Google's own replacement suggestion.
+     * 404 for keys created after its cutoff. If a model starts 404-ing, the error surfaced in
+     * chat carries Google's own replacement suggestion, and the user can switch models in Profile.
      */
-    const val MODEL = "gemini-3.6-flash"
+    const val MODEL = "gemini-4-hydrogen"
+
+    val MODELS: List<GeminiModelOption> = listOf(
+        GeminiModelOption(
+            id = "gemini-4-hydrogen",
+            label = "Gemini 4 Hydrogen",
+            detail = "Recommended default · Free tier · High accuracy with low thinking latency",
+            thinkingLevel = "LOW",
+        ),
+        GeminiModelOption(
+            id = "gemini-3.8-flash",
+            label = "Gemini 3.8 Flash",
+            detail = "Latest Flash model · Free tier · Balanced speed & multimodal accuracy",
+            thinkingLevel = "LOW",
+        ),
+        GeminiModelOption(
+            id = "gemini-3.5-flash-lite",
+            label = "Gemini 3.5 Flash-Lite",
+            detail = "Fastest & lowest cost · Free tier · High throughput fallback",
+            thinkingLevel = "MINIMAL",
+        ),
+    )
+
+    fun modelOption(id: String?): GeminiModelOption =
+        MODELS.firstOrNull { it.id == id } ?: MODELS.first()
 
     val SYSTEM_INSTRUCTION = """
         You are a nutrition estimator inside a calorie-tracking app. The user describes or

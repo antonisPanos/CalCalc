@@ -43,6 +43,7 @@ class GeminiRepository(
     /** Indirection rather than [ApiKeyStore] so the repository is testable without Android. */
     private val apiKeyProvider: suspend () -> String?,
     private val moshi: Moshi,
+    private val modelProvider: suspend () -> String? = { MealPrompt.MODEL },
 ) {
     /**
      * @param history prior turns of this meal's conversation, oldest first
@@ -56,6 +57,8 @@ class GeminiRepository(
         val apiKey = apiKeyProvider()
         if (apiKey.isNullOrBlank()) return@withContext Result.failure(GeminiError.MissingKey)
 
+        val modelOption = MealPrompt.modelOption(modelProvider())
+
         val contents = buildList {
             history.forEach { (role, turn) -> add(turn.toContent(role)) }
             add(current.toContent(ROLE_USER))
@@ -65,26 +68,25 @@ class GeminiRepository(
             systemInstruction = Content(parts = listOf(Part(text = MealPrompt.SYSTEM_INSTRUCTION))),
             contents = contents,
             generationConfig = GenerationConfig(
-                temperature = 0.2,
                 responseMimeType = "application/json",
                 responseSchema = MealPrompt.RESPONSE_SCHEMA,
+                thinkingConfig = ThinkingConfig(thinkingLevel = modelOption.thinkingLevel),
             ),
         )
 
-        runCatching { api.generateContent(MealPrompt.MODEL, apiKey, request) }
+        runCatching { api.generateContent(modelOption.id, apiKey, request) }
             .mapCatching { response ->
                 response.promptFeedback?.blockReason?.let { throw GeminiError.Blocked(it) }
-                val json = response.candidates
-                    ?.firstOrNull()
-                    ?.content
-                    ?.parts
-                    ?.firstNotNullOfOrNull { it.text }
+                val parts = response.candidates?.firstOrNull()?.content?.parts.orEmpty()
+                // Skip reasoning parts on thinking models and pick the structured JSON output part.
+                val json = parts.firstNotNullOfOrNull { if (it.thought == true) null else it.text }
+                    ?: parts.firstNotNullOfOrNull { it.text }
                     ?: throw GeminiError.Unexpected("Gemini returned an empty response.")
 
                 moshi.adapter<MealParse>().fromJson(json)
                     ?: throw GeminiError.Unexpected("Couldn't read Gemini's response.")
             }
-            .recoverCatching { throw it.toGeminiError() }
+            .recoverCatching { throw it.toGeminiError(modelOption.id) }
     }
 
     private fun TurnInput.toContent(role: String): Content = Content(
@@ -97,7 +99,7 @@ class GeminiRepository(
         },
     )
 
-    private fun Throwable.toGeminiError(): Throwable = when {
+    private fun Throwable.toGeminiError(modelId: String): Throwable = when {
         this is GeminiError -> this
         // Must precede the IOException branch: Moshi's JsonEncodingException extends
         // IOException, and a garbled model reply is not a connectivity problem.
@@ -108,7 +110,7 @@ class GeminiRepository(
             when (code()) {
                 400, 401, 403 -> GeminiError.InvalidKey
                 404 -> GeminiError.ModelUnavailable(
-                    serverMessage ?: "Gemini model ${MealPrompt.MODEL} is unavailable."
+                    serverMessage ?: "Gemini model $modelId is unavailable."
                 )
                 429 -> GeminiError.RateLimited
                 in 500..599 -> GeminiError.ServerError(code())
