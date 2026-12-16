@@ -102,6 +102,6 @@ class WorkoutPromptTest {
     }
 
     private companion object {
-        const val WORKOUT_PROMPT_SHA256 = "1aaaf4c443b58af145248f69eab54efb4186670dbe7e2db5238c5978e82f71d5"
+        const val WORKOUT_PROMPT_SHA256 = "e7daf4e0198a646e316a1671bc6df67298093c79546d14d0efb784edcc43ad1d"
     }
 }
