@@ -165,6 +165,7 @@ private fun WorkoutCard(workout: Workout, onClick: () -> Unit) {
 fun WorkoutDetailScreen(
     workoutId: String,
     onBack: () -> Unit,
+    onOpenExercise: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutsViewModel = viewModel(factory = WorkoutsViewModel.Factory),
 ) {
@@ -201,7 +202,12 @@ fun WorkoutDetailScreen(
                 workout.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 workout.exercises.forEach { ex ->
                     HorizontalDivider()
-                    Text(ex.exerciseName, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        ex.exerciseName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { onOpenExercise(ex.exerciseId) },
+                    )
                     ex.sets.forEachIndexed { i, s ->
                         Row(Modifier.fillMaxWidth()) {
                             Text(

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
+import android.provider.OpenableColumns
 import android.widget.ImageView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,7 +57,21 @@ import com.example.calcalc.domain.GifChunks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.nio.ByteBuffer
+
+/** Reads at most [limit] bytes; one past the cap is enough for the size check to reject it. */
+private fun readAtMost(input: InputStream, limit: Int): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    while (out.size() < limit) {
+        val n = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
+}
 
 private sealed interface GifLoad {
     data object Loading : GifLoad
@@ -133,8 +148,20 @@ fun ExerciseGifSheet(exercise: Exercise, onDismiss: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
+            // Check the size before reading, so a huge file is never pulled into memory.
+            val declaredSize = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                        if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+                    }
+                }.getOrNull()
+            }
+            if (declaredSize != null && declaredSize > GifChunks.MAX_BYTES) {
+                error = GifChunks.message(GifChunks.Problem.TOO_LARGE)
+                return@launch
+            }
             val bytes = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                runCatching { context.contentResolver.openInputStream(uri)?.use { readAtMost(it, GifChunks.MAX_BYTES + 1) } }.getOrNull()
             }
             if (bytes == null) {
                 error = "Couldn't read that file."

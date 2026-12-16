@@ -60,6 +60,8 @@ reminders.
   the routine. Finished workouts are listed by day in the workout journal, and Home shows
   today's workout or the one in progress. Tap an exercise's thumbnail on a routine or during
   a workout to see its GIF animated, or upload, replace or remove one (GIF only, up to 5 MB).
+  Tap an exercise on a routine or in a finished workout for its history: heaviest set and best
+  estimated 1RM, a top-weight or e1RM chart over time, and every logged set by date.
 
 The bottom bar is Profile · Journal · Log · Fasting · Workouts, with Home reached by the back
 arrow on each screen. Weight is opened from its card on Home or from Profile.

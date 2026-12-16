@@ -48,3 +48,6 @@ data object WorkoutJournalKey : NavKey
 
 @Serializable
 data class WorkoutDetailKey(val id: String) : NavKey
+
+@Serializable
+data class ExerciseHistoryKey(val exerciseId: String) : NavKey

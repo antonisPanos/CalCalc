@@ -44,6 +44,7 @@ fun RoutineScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onOpenSession: () -> Unit,
+    onOpenExercise: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutsViewModel = viewModel(factory = WorkoutsViewModel.Factory),
 ) {
@@ -93,6 +94,7 @@ fun RoutineScreen(
                 }
                 RoutineExerciseList(
                     draft = RoutineDrafts.fromRoutine(routine, exercisesById),
+                    onEdit = { index -> onOpenExercise(routine.exercises[index].exerciseId) },
                     trailing = { index ->
                         val ex = exercisesById[routine.exercises[index].exerciseId]
                         if (ex != null) {
