@@ -41,7 +41,10 @@ import com.example.calcalc.nav.FastingKey
 import com.example.calcalc.nav.HomeKey
 import com.example.calcalc.nav.JournalKey
 import com.example.calcalc.nav.ProfileKey
+import com.example.calcalc.nav.ActiveWorkoutKey
 import com.example.calcalc.nav.RoutineBuilderKey
+import com.example.calcalc.nav.WorkoutDetailKey
+import com.example.calcalc.nav.WorkoutJournalKey
 import com.example.calcalc.nav.RoutineKey
 import com.example.calcalc.nav.WeightKey
 import com.example.calcalc.nav.WorkoutsKey
@@ -52,7 +55,10 @@ import com.example.calcalc.ui.journal.JournalScreen
 import com.example.calcalc.ui.onboarding.OnboardingScreen
 import com.example.calcalc.ui.profile.ProfileScreen
 import com.example.calcalc.ui.weight.WeightScreen
+import com.example.calcalc.ui.workouts.ActiveWorkoutScreen
 import com.example.calcalc.ui.workouts.RoutineBuilderScreen
+import com.example.calcalc.ui.workouts.WorkoutDetailScreen
+import com.example.calcalc.ui.workouts.WorkoutJournalScreen
 import com.example.calcalc.ui.workouts.RoutineScreen
 import com.example.calcalc.ui.workouts.WorkoutsScreen
 import kotlinx.coroutines.launch
@@ -147,7 +153,7 @@ private fun MainScaffold(session: SessionViewModel) {
         bottomBar = {
             // The chat is deliberately chrome-free: the spec wants the menu out of the way
             // while logging a meal.
-            if (currentKey !is ChatKey && currentKey !is RoutineBuilderKey) {
+            if (currentKey !is ChatKey && currentKey !is RoutineBuilderKey && currentKey !is ActiveWorkoutKey) {
                 NavigationBar {
                     destinations.forEach { destination ->
                         NavigationBarItem(
@@ -189,6 +195,10 @@ private fun MainScaffold(session: SessionViewModel) {
                             onOpenEntry = { id -> backStack.add(ChatKey(entryId = id)) },
                             onOpenFasting = { switchTo(FastingKey) },
                             onOpenWeight = { switchTo(WeightKey) },
+                            onOpenWorkouts = { switchTo(WorkoutsKey) },
+                            onOpenSession = { backStack.add(ActiveWorkoutKey) },
+                            onOpenJournal = { backStack.add(WorkoutJournalKey) },
+                            onOpenWorkout = { id -> backStack.add(WorkoutDetailKey(id)) },
                         )
                     }
                     entry<ChatKey> { chatKey ->
@@ -223,6 +233,8 @@ private fun MainScaffold(session: SessionViewModel) {
                             onBack = { switchTo(HomeKey) },
                             onNewRoutine = { backStack.add(RoutineBuilderKey()) },
                             onOpenRoutine = { id -> backStack.add(RoutineKey(id)) },
+                            onOpenSession = { backStack.add(ActiveWorkoutKey) },
+                            onOpenJournal = { backStack.add(WorkoutJournalKey) },
                         )
                     }
                     entry<RoutineKey> { key ->
@@ -230,7 +242,27 @@ private fun MainScaffold(session: SessionViewModel) {
                             routineId = key.id,
                             onBack = { backStack.removeLastOrNull() },
                             onEdit = { backStack.add(RoutineBuilderKey(routineId = key.id)) },
+                            onOpenSession = { backStack.add(ActiveWorkoutKey) },
                         )
+                    }
+                    entry<ActiveWorkoutKey> {
+                        ActiveWorkoutScreen(
+                            onBack = { backStack.removeLastOrNull() },
+                            onClosed = {
+                                // Finished or discarded: go back to where the workout was started from.
+                                backStack.removeAll { it is ActiveWorkoutKey }
+                                if (backStack.isEmpty()) backStack.add(HomeKey)
+                            },
+                        )
+                    }
+                    entry<WorkoutJournalKey> {
+                        WorkoutJournalScreen(
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenWorkout = { id -> backStack.add(WorkoutDetailKey(id)) },
+                        )
+                    }
+                    entry<WorkoutDetailKey> { key ->
+                        WorkoutDetailScreen(workoutId = key.id, onBack = { backStack.removeLastOrNull() })
                     }
                     entry<RoutineBuilderKey> { key ->
                         RoutineBuilderScreen(

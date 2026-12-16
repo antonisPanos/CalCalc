@@ -168,4 +168,11 @@ class RoutineDraftsTest {
             WorkoutRepository.exerciseDetailPatch(existing, NewExerciseInput("Row", ExerciseKind.DISTANCE, MuscleGroup.BACK, Equipment.MACHINE)),
         )
     }
+
+    @Test
+    fun sourceTextKeepsSavedTextThenEveryUserMessage() {
+        assertEquals("bench 3x8\n\nadd squats\n\nyes", RoutineDrafts.sourceText("bench 3x8", listOf("add squats", " ", "yes")))
+        assertEquals("push day\n\nmake it 4 sets", RoutineDrafts.sourceText("", listOf("push day", "make it 4 sets")))
+        assertEquals("", RoutineDrafts.sourceText("", emptyList()))
+    }
 }

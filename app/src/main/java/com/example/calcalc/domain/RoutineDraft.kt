@@ -210,4 +210,11 @@ object RoutineDrafts {
         val rounded = Math.round(n * 100) / 100.0
         return if (rounded == Math.floor(rounded)) rounded.toLong().toString() else rounded.toString()
     }
+
+    /**
+     * The routine's `sourceText`: what was saved before (when editing), then every message the
+     * user sent in this conversation, blank ones dropped, joined by a blank line. Same as web.
+     */
+    fun sourceText(existing: String, userTexts: List<String>): String =
+        (listOf(existing) + userTexts).filter { it.isNotBlank() }.joinToString("\n\n")
 }

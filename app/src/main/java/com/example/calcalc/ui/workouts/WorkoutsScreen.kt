@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +24,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.calcalc.data.model.ActiveWorkout
 import com.example.calcalc.data.model.Routine
+import com.example.calcalc.domain.WorkoutSession
+import com.example.calcalc.ui.components.rememberTickingNow
 import com.example.calcalc.ui.components.ScreenScaffold
 import java.time.Instant
 import java.time.LocalDate
@@ -48,13 +54,25 @@ fun WorkoutsScreen(
     onBack: () -> Unit,
     onNewRoutine: () -> Unit,
     onOpenRoutine: (String) -> Unit,
+    onOpenSession: () -> Unit,
+    onOpenJournal: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutsViewModel = viewModel(factory = WorkoutsViewModel.Factory),
 ) {
     val routines by viewModel.routines.collectAsStateWithLifecycle()
+    val active by viewModel.activeWorkout.collectAsStateWithLifecycle()
+    val now by rememberTickingNow(1_000L)
     var showArchived by remember { mutableStateOf(false) }
 
     ScreenScaffold(title = "Workouts", onBack = onBack, modifier = modifier) {
+        Column(Modifier.fillMaxSize()) {
+        active?.let { session ->
+            ResumeCard(session, now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()) { onOpenSession() }
+        }
+        TextButton(onClick = onOpenJournal, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Icon(Icons.Default.History, contentDescription = null)
+            Text("  Workout journal")
+        }
         Box(Modifier.fillMaxSize()) {
             val list = routines
             when {
@@ -132,6 +150,35 @@ fun WorkoutsScreen(
                     .align(Alignment.BottomEnd)
                     .padding(16.dp),
             )
+        }
+        }
+    }
+}
+
+@Composable
+private fun ResumeCard(session: ActiveWorkout, now: Long, onClick: () -> Unit) {
+    val progress = WorkoutSession.progress(session.exercises)
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Timer, contentDescription = null)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text("IN PROGRESS", style = MaterialTheme.typography.labelSmall)
+                Text(session.routineName.ifBlank { "Workout" }, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "${WorkoutSession.formatDuration(now - session.startedAt)} · ${progress.doneSets}/${progress.totalSets} sets",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text("Resume", style = MaterialTheme.typography.labelLarge)
         }
     }
 }

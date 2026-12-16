@@ -42,8 +42,10 @@ data class BuilderMessage(
 
 data class RoutineBuilderUiState(
     val routineId: String? = null,
-    /** The text the routine was first described with; stored with the routine. */
+    /** The routine's saved source text when editing; this conversation's messages are added on save. */
     val sourceText: String = "",
+    /** Every message the user sent in this conversation, chip answers included, in order. */
+    val userTexts: List<String> = emptyList(),
     val draft: RoutineDraft? = null,
     val questions: List<RoutineQuestion> = emptyList(),
     val ready: Boolean = false,
@@ -127,7 +129,6 @@ class RoutineBuilderViewModel(
     fun start(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || !_state.value.composing) return
-        _state.update { it.copy(sourceText = trimmed) }
         viewModelScope.launch {
             val names = exercises().map { it.name }
             send(display = trimmed, modelText = WorkoutPrompt.firstTurnText(names, trimmed))
@@ -146,7 +147,10 @@ class RoutineBuilderViewModel(
         val messageId = nextMessageId++
         pendingTurns[messageId] = turn
         _state.update {
-            it.copy(messages = it.messages + BuilderMessage(id = messageId, role = BuilderRole.USER, text = display))
+            it.copy(
+                messages = it.messages + BuilderMessage(id = messageId, role = BuilderRole.USER, text = display),
+                userTexts = it.userTexts + display,
+            )
         }
         dispatch(messageId, turn)
     }
@@ -259,7 +263,7 @@ class RoutineBuilderViewModel(
                     RoutineDrafts.toRoutineInput(
                         d = draft,
                         idsByKey = ids,
-                        sourceText = current.sourceText,
+                        sourceText = RoutineDrafts.sourceText(current.sourceText, current.userTexts),
                         order = order,
                         archived = existingArchived,
                     ),

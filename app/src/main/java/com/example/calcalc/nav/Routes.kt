@@ -39,3 +39,12 @@ data class RoutineBuilderKey(val routineId: String? = null) : NavKey
 
 @Serializable
 data class RoutineKey(val id: String) : NavKey
+
+@Serializable
+data object ActiveWorkoutKey : NavKey
+
+@Serializable
+data object WorkoutJournalKey : NavKey
+
+@Serializable
+data class WorkoutDetailKey(val id: String) : NavKey

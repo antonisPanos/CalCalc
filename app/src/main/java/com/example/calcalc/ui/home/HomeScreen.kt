@@ -23,7 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.calcalc.data.model.ActiveWorkout
 import com.example.calcalc.data.model.JournalEntry
+import com.example.calcalc.data.model.Workout
+import com.example.calcalc.domain.WorkoutSession
+import com.example.calcalc.ui.workouts.WorkoutsViewModel
+import java.time.LocalDate
+import java.time.ZoneId
 import com.example.calcalc.domain.CalorieTarget
 import com.example.calcalc.domain.DayInsight
 import com.example.calcalc.domain.FastingMath
@@ -51,9 +57,16 @@ fun HomeScreen(
     onOpenEntry: (String) -> Unit,
     onOpenFasting: () -> Unit,
     onOpenWeight: () -> Unit,
+    onOpenWorkouts: () -> Unit,
+    onOpenSession: () -> Unit,
+    onOpenJournal: () -> Unit,
+    onOpenWorkout: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
+    workoutsViewModel: WorkoutsViewModel = viewModel(factory = WorkoutsViewModel.Factory),
 ) {
+    val activeWorkout by workoutsViewModel.activeWorkout.collectAsStateWithLifecycle()
+    val recentWorkouts by workoutsViewModel.workouts.collectAsStateWithLifecycle()
     val entries by viewModel.todayEntries.collectAsStateWithLifecycle()
     val target by session.target.collectAsStateWithLifecycle()
     val weightKg by session.currentWeightKg.collectAsStateWithLifecycle()
@@ -111,6 +124,16 @@ fun HomeScreen(
             weightKg = weightKg,
             goalWeightKg = (profileState as? ProfileState.Loaded)?.profile?.goalWeightKg,
             onClick = onOpenWeight,
+        )
+
+        HomeWorkoutCard(
+            active = activeWorkout,
+            todayWorkouts = recentWorkouts.orEmpty().filter { it.dateLocal == LocalDate.now().toString() },
+            nowMs = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            onOpenWorkouts = onOpenWorkouts,
+            onOpenSession = onOpenSession,
+            onOpenJournal = onOpenJournal,
+            onOpenWorkout = onOpenWorkout,
         )
 
         if (entries.isNotEmpty()) {
@@ -261,6 +284,59 @@ private fun WeightCard(weightKg: Double?, goalWeightKg: Double?, onClick: () -> 
                 weightKg?.let { "${it.trimmed()} kg" } ?: "–",
                 style = MaterialTheme.typography.titleLarge,
             )
+        }
+    }
+}
+
+/** Same states as the web Home card: in progress, done today, or nothing yet. */
+@Composable
+private fun HomeWorkoutCard(
+    active: ActiveWorkout?,
+    todayWorkouts: List<Workout>,
+    nowMs: Long,
+    onOpenWorkouts: () -> Unit,
+    onOpenSession: () -> Unit,
+    onOpenJournal: () -> Unit,
+    onOpenWorkout: (String) -> Unit,
+) {
+    val detail: String
+    val value: String
+    val onClick: () -> Unit
+    when {
+        active != null -> {
+            val minutes = maxOf(0L, (nowMs - active.startedAt) / 60_000)
+            detail = "In progress: ${active.routineName.ifBlank { "Workout" }} · $minutes min"
+            value = "Resume"
+            onClick = onOpenSession
+        }
+        todayWorkouts.isNotEmpty() -> {
+            detail = "Done today: " + todayWorkouts.joinToString(", ") { it.routineName.ifBlank { "Workout" } }
+            value = WorkoutSession.formatVolume(todayWorkouts.sumOf { it.totalVolumeKg })
+            onClick = if (todayWorkouts.size == 1) ({ onOpenWorkout(todayWorkouts[0].id) }) else onOpenJournal
+        }
+        else -> {
+            detail = "No workout yet today"
+            value = ""
+            onClick = onOpenWorkouts
+        }
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Workout", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
