@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.Icon
@@ -41,7 +41,10 @@ import com.example.calcalc.nav.FastingKey
 import com.example.calcalc.nav.HomeKey
 import com.example.calcalc.nav.JournalKey
 import com.example.calcalc.nav.ProfileKey
+import com.example.calcalc.nav.RoutineBuilderKey
+import com.example.calcalc.nav.RoutineKey
 import com.example.calcalc.nav.WeightKey
+import com.example.calcalc.nav.WorkoutsKey
 import com.example.calcalc.ui.chat.ChatScreen
 import com.example.calcalc.ui.fasting.FastingScreen
 import com.example.calcalc.ui.home.HomeScreen
@@ -49,6 +52,9 @@ import com.example.calcalc.ui.journal.JournalScreen
 import com.example.calcalc.ui.onboarding.OnboardingScreen
 import com.example.calcalc.ui.profile.ProfileScreen
 import com.example.calcalc.ui.weight.WeightScreen
+import com.example.calcalc.ui.workouts.RoutineBuilderScreen
+import com.example.calcalc.ui.workouts.RoutineScreen
+import com.example.calcalc.ui.workouts.WorkoutsScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -115,13 +121,14 @@ private fun MainScaffold(session: SessionViewModel) {
     val currentKey = backStack.lastOrNull()
 
     // Five destinations, with logging in the middle because it is the one used daily.
-    // Home is not a tab: it is what Back and the screens' back arrows return to.
+    // Home is not a tab: it is what Back and the screens' back arrows return to. Weight is
+    // reached from its card on Home and from Profile, to leave room for Workouts.
     val destinations = listOf(
         BottomDestination(ProfileKey, "Profile", Icons.Default.Person),
         BottomDestination(JournalKey, "Journal", Icons.AutoMirrored.Filled.ShowChart),
         BottomDestination(ChatKey(), "Log", Icons.Default.Restaurant),
         BottomDestination(FastingKey, "Fasting", Icons.Default.HourglassEmpty),
-        BottomDestination(WeightKey, "Weight", Icons.Default.MonitorWeight),
+        BottomDestination(WorkoutsKey, "Workouts", Icons.Default.FitnessCenter),
     )
 
     /** Tab switching replaces the tab rather than stacking, so Back always means "go home". */
@@ -140,7 +147,7 @@ private fun MainScaffold(session: SessionViewModel) {
         bottomBar = {
             // The chat is deliberately chrome-free: the spec wants the menu out of the way
             // while logging a meal.
-            if (currentKey !is ChatKey) {
+            if (currentKey !is ChatKey && currentKey !is RoutineBuilderKey) {
                 NavigationBar {
                     destinations.forEach { destination ->
                         NavigationBarItem(
@@ -181,6 +188,7 @@ private fun MainScaffold(session: SessionViewModel) {
                             session = session,
                             onOpenEntry = { id -> backStack.add(ChatKey(entryId = id)) },
                             onOpenFasting = { switchTo(FastingKey) },
+                            onOpenWeight = { switchTo(WeightKey) },
                         )
                     }
                     entry<ChatKey> { chatKey ->
@@ -203,7 +211,42 @@ private fun MainScaffold(session: SessionViewModel) {
                     }
                     entry<FastingKey> { FastingScreen(session = session, onBack = { switchTo(HomeKey) }) }
                     entry<WeightKey> { WeightScreen(session = session, onBack = { switchTo(HomeKey) }) }
-                    entry<ProfileKey> { ProfileScreen(session = session, onBack = { switchTo(HomeKey) }) }
+                    entry<ProfileKey> {
+                        ProfileScreen(
+                            session = session,
+                            onBack = { switchTo(HomeKey) },
+                            onOpenWeight = { switchTo(WeightKey) },
+                        )
+                    }
+                    entry<WorkoutsKey> {
+                        WorkoutsScreen(
+                            onBack = { switchTo(HomeKey) },
+                            onNewRoutine = { backStack.add(RoutineBuilderKey()) },
+                            onOpenRoutine = { id -> backStack.add(RoutineKey(id)) },
+                        )
+                    }
+                    entry<RoutineKey> { key ->
+                        RoutineScreen(
+                            routineId = key.id,
+                            onBack = { backStack.removeLastOrNull() },
+                            onEdit = { backStack.add(RoutineBuilderKey(routineId = key.id)) },
+                        )
+                    }
+                    entry<RoutineBuilderKey> { key ->
+                        RoutineBuilderScreen(
+                            args = key,
+                            onClose = { backStack.removeLastOrNull() },
+                            onSaved = { id ->
+                                backStack.removeLastOrNull()
+                                // A new routine opens on its own page; an edited one is already under us.
+                                if (key.routineId == null) backStack.add(RoutineKey(id))
+                            },
+                            onOpenProfile = {
+                                backStack.removeLastOrNull()
+                                switchTo(ProfileKey)
+                            },
+                        )
+                    }
                 },
             )
         }

@@ -49,8 +49,13 @@ reminders.
   wall clock, including across midnight. Either mode posts a notification 15 minutes before
   a fast starts and before it ends.
 
-The bottom bar is Profile · Journal · Log · Fasting · Weight, with Home reached by the back
-arrow on each screen.
+- **Workouts** holds your routine library. Describe one routine in plain text ("Bench 4x8-10
+  @ 80kg, rest 2 min…") and Gemini turns it into exercises with target sets, asking a short
+  question only when something is ambiguous. The routine stays pinned above the conversation;
+  tap an exercise to edit it by hand. Routines can be edited, archived or deleted.
+
+The bottom bar is Profile · Journal · Log · Fasting · Workouts, with Home reached by the back
+arrow on each screen. Weight is opened from its card on Home or from Profile.
 
 Everything is dark mode only.
 
@@ -123,7 +128,17 @@ users/{uid}/weights/{yyyy-MM-dd}   weightKg, recordedAt
 users/{uid}/fasting/config         mode, dailyStartMinute, dailyEndMinute
 users/{uid}/fasting/active         startedAt, plannedEndAt (absent when not fasting)
 users/{uid}/fasts/{autoId}         startedAt, endedAt, plannedEndAt
+users/{uid}/exercises/{autoId}     name, nameKey, kind, muscleGroup, equipment, notes,
+                                   gifId, gifUpdatedAt, last, best, createdAt, updatedAt
+users/{uid}/routines/{autoId}      name, notes, sourceText, order, archived, exercises[],
+                                   lastPerformedAt, createdAt, updatedAt
 ```
+
+The workouts documents are shared with CalCalc Web field for field, so they are mapped by hand
+in `data/WorkoutCodec.kt` rather than with `toObject`: an enum value this version does not know
+falls back to a default instead of failing the whole read. The routine prompt and schema live in
+`app/src/main/assets/workout-prompt.json`, a byte-for-byte copy of the web app's file; a unit
+test pins its SHA-256.
 
 Daily fasting times are minutes from local midnight, not timestamps: "I stop eating at 8pm"
 is a wall-clock rule and must not drift with dates or timezones.

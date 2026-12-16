@@ -29,3 +29,13 @@ data object FastingKey : NavKey
 
 @Serializable
 data object ProfileKey : NavKey
+
+@Serializable
+data object WorkoutsKey : NavKey
+
+/** @param routineId non-null when editing a saved routine (by hand or with AI) */
+@Serializable
+data class RoutineBuilderKey(val routineId: String? = null) : NavKey
+
+@Serializable
+data class RoutineKey(val id: String) : NavKey

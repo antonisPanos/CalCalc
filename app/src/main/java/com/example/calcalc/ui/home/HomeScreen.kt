@@ -30,7 +30,9 @@ import com.example.calcalc.domain.FastingMath
 import com.example.calcalc.domain.FastingStatus
 import com.example.calcalc.domain.InsightTone
 import com.example.calcalc.domain.NutritionInsight
+import com.example.calcalc.ui.ProfileState
 import com.example.calcalc.ui.SessionViewModel
+import com.example.calcalc.ui.profile.trimmed
 import com.example.calcalc.ui.components.CalorieRing
 import com.example.calcalc.ui.components.rememberTickingNow
 import com.example.calcalc.ui.fasting.FastingStatusCard
@@ -48,6 +50,7 @@ fun HomeScreen(
     session: SessionViewModel,
     onOpenEntry: (String) -> Unit,
     onOpenFasting: () -> Unit,
+    onOpenWeight: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
@@ -56,6 +59,7 @@ fun HomeScreen(
     val weightKg by session.currentWeightKg.collectAsStateWithLifecycle()
     val fastingConfig by session.fastingConfig.collectAsStateWithLifecycle()
     val activeFast by session.activeFast.collectAsStateWithLifecycle()
+    val profileState by session.profile.collectAsStateWithLifecycle()
 
     // A minute is enough here; the fasting screen itself ticks every second.
     val now by rememberTickingNow(periodMillis = 60_000L)
@@ -102,6 +106,12 @@ fun HomeScreen(
                 modifier = Modifier.clickable(onClick = onOpenFasting),
             )
         }
+
+        WeightCard(
+            weightKg = weightKg,
+            goalWeightKg = (profileState as? ProfileState.Loaded)?.profile?.goalWeightKg,
+            onClick = onOpenWeight,
+        )
 
         if (entries.isNotEmpty()) {
             Column(
@@ -223,6 +233,33 @@ private fun EntryRow(entry: JournalEntry, onClick: () -> Unit) {
                 "${entry.totalCalories} kcal",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+/** Weight lives here rather than in the bottom bar; tapping opens the full log and chart. */
+@Composable
+private fun WeightCard(weightKg: Double?, goalWeightKg: Double?, onClick: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Weight", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    goalWeightKg?.let { "Goal ${it.trimmed()} kg · tap to log or see the trend" }
+                        ?: "Tap to log or see the trend",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                weightKg?.let { "${it.trimmed()} kg" } ?: "–",
+                style = MaterialTheme.typography.titleLarge,
             )
         }
     }
