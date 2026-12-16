@@ -53,6 +53,12 @@ reminders.
   @ 80kg, rest 2 min…") and Gemini turns it into exercises with target sets, asking a short
   question only when something is ambiguous. The routine stays pinned above the conversation;
   tap an exercise to edit it by hand. Routines can be edited, archived or deleted.
+  Start a workout from a routine and tick sets off in any order; each set is prefilled from
+  the last time you did that exercise in any routine, shown again in a Previous column. Ticking
+  a set starts a rest timer that sounds and vibrates when it ends, even with the app closed.
+  Finish shows duration, sets, volume and new bests, and can copy the weights you used back into
+  the routine. Finished workouts are listed by day in the workout journal, and Home shows
+  today's workout or the one in progress.
 
 The bottom bar is Profile · Journal · Log · Fasting · Workouts, with Home reached by the back
 arrow on each screen. Weight is opened from its card on Home or from Profile.
@@ -132,6 +138,10 @@ users/{uid}/exercises/{autoId}     name, nameKey, kind, muscleGroup, equipment, 
                                    gifId, gifUpdatedAt, last, best, createdAt, updatedAt
 users/{uid}/routines/{autoId}      name, notes, sourceText, order, archived, exercises[],
                                    lastPerformedAt, createdAt, updatedAt
+users/{uid}/training/active        the running session (absent when none); start uses set,
+                                   every edit uses update so a late edit can't recreate it
+users/{uid}/workouts/{autoId}      routineId, routineName, dateLocal, startedAt, endedAt,
+                                   notes, exerciseIds[], exercises[], totalVolumeKg
 ```
 
 The workouts documents are shared with CalCalc Web field for field, so they are mapped by hand
@@ -139,6 +149,10 @@ in `data/WorkoutCodec.kt` rather than with `toObject`: an enum value this versio
 falls back to a default instead of failing the whole read. The routine prompt and schema live in
 `app/src/main/assets/workout-prompt.json`, a byte-for-byte copy of the web app's file; a unit
 test pins its SHA-256.
+
+Finish writes the workout, each exercise's `last` and `best`, and the routine's
+`lastPerformedAt` in one batch, waits at most 4 s for the server, then deletes
+`training/active`. The rest timer is kept on the device only and fires through AlarmManager.
 
 Daily fasting times are minutes from local midnight, not timestamps: "I stop eating at 8pm"
 is a wall-clock rule and must not drift with dates or timezones.

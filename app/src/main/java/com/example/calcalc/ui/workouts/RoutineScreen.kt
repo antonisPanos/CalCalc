@@ -12,8 +12,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,12 +41,15 @@ fun RoutineScreen(
     routineId: String,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onOpenSession: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutsViewModel = viewModel(factory = WorkoutsViewModel.Factory),
 ) {
     val routines by viewModel.routines.collectAsStateWithLifecycle()
     val exercisesById by viewModel.exercisesById.collectAsStateWithLifecycle()
+    val active by viewModel.activeWorkout.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmReplace by remember { mutableStateOf(false) }
     val routine = routines?.firstOrNull { it.id == routineId }
 
     ScreenScaffold(title = routine?.name?.ifBlank { "Routine" } ?: "Routine", onBack = onBack, modifier = modifier) {
@@ -68,6 +73,21 @@ fun RoutineScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 routine.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                val activeIsThis = active?.routineId == routine.id
+                Button(
+                    onClick = {
+                        when {
+                            activeIsThis -> onOpenSession()
+                            active != null -> confirmReplace = true
+                            else -> viewModel.start(routine, onStarted = onOpenSession)
+                        }
+                    },
+                    enabled = routine.exercises.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Text(if (activeIsThis) "  Resume workout" else "  Start workout")
+                }
                 RoutineExerciseList(draft = RoutineDrafts.fromRoutine(routine, exercisesById))
                 Text(
                     "You can do the exercises in any order during a workout.",
@@ -93,6 +113,27 @@ fun RoutineScreen(
                 }
             }
         }
+    }
+
+    val running = active
+    if (confirmReplace && routine != null && running != null) {
+        AlertDialog(
+            onDismissRequest = { confirmReplace = false },
+            title = { Text("A workout is in progress") },
+            text = { Text("\"${running.routineName.ifBlank { "Workout" }}\" isn't finished yet. Resume it, or discard it and start this one?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReplace = false
+                    onOpenSession()
+                }) { Text("Resume it") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmReplace = false
+                    viewModel.start(routine, onStarted = onOpenSession)
+                }) { Text("Discard and start", color = MaterialTheme.colorScheme.error) }
+            },
+        )
     }
 
     if (confirmDelete && routine != null) {
