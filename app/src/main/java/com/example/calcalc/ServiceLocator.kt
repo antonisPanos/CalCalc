@@ -6,6 +6,7 @@ import com.example.calcalc.ai.GeminiRepository
 import com.example.calcalc.ai.WorkoutPrompt
 import com.example.calcalc.auth.AuthRepository
 import com.example.calcalc.data.ApiKeyStore
+import com.example.calcalc.data.GifRepository
 import com.example.calcalc.data.UserDataRepository
 import com.example.calcalc.data.WorkoutRepository
 
@@ -64,5 +65,15 @@ object ServiceLocator {
             ?: error("No signed-in user; a data screen was shown outside the sign-in gate.")
         cachedWorkoutRepo?.let { (cachedUid, repo) -> if (cachedUid == uid) return repo }
         return WorkoutRepository(uid).also { cachedWorkoutRepo = uid to it }
+    }
+
+    @Volatile private var cachedGifRepo: Pair<String, GifRepository>? = null
+
+    /** Exercise GIFs; same contract as [workoutRepository]. */
+    fun gifRepository(): GifRepository {
+        val uid = authRepository.currentUid
+            ?: error("No signed-in user; a data screen was shown outside the sign-in gate.")
+        cachedGifRepo?.let { (cachedUid, repo) -> if (cachedUid == uid) return repo }
+        return GifRepository(uid).also { cachedGifRepo = uid to it }
     }
 }

@@ -1,5 +1,6 @@
 package com.example.calcalc.ui.workouts
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +52,7 @@ fun RoutineScreen(
     val active by viewModel.activeWorkout.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmReplace by remember { mutableStateOf(false) }
+    var gifExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     val routine = routines?.firstOrNull { it.id == routineId }
 
     ScreenScaffold(title = routine?.name?.ifBlank { "Routine" } ?: "Routine", onBack = onBack, modifier = modifier) {
@@ -88,7 +91,22 @@ fun RoutineScreen(
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Text(if (activeIsThis) "  Resume workout" else "  Start workout")
                 }
-                RoutineExerciseList(draft = RoutineDrafts.fromRoutine(routine, exercisesById))
+                RoutineExerciseList(
+                    draft = RoutineDrafts.fromRoutine(routine, exercisesById),
+                    trailing = { index ->
+                        val ex = exercisesById[routine.exercises[index].exerciseId]
+                        if (ex != null) {
+                            ExerciseGifThumb(
+                                gifId = ex.gifId,
+                                name = ex.name,
+                                size = 48.dp,
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .clickable { gifExerciseId = ex.id },
+                            )
+                        }
+                    },
+                )
                 Text(
                     "You can do the exercises in any order during a workout.",
                     style = MaterialTheme.typography.bodySmall,
@@ -113,6 +131,10 @@ fun RoutineScreen(
                 }
             }
         }
+    }
+
+    gifExerciseId?.let { id ->
+        exercisesById[id]?.let { ex -> ExerciseGifSheet(ex, onDismiss = { gifExerciseId = null }) }
     }
 
     val running = active
