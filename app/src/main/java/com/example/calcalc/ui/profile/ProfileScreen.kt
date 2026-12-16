@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +53,7 @@ import java.time.LocalDate
 fun ProfileScreen(
     session: SessionViewModel,
     onBack: () -> Unit,
+    onOpenWeight: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -107,10 +109,11 @@ fun ProfileScreen(
                 suffix = "kg",
             )
             Text(
-                "Your current weight comes from the Weight tab; this is only the starting point.",
+                "Your current weight comes from the weight log; this is only the starting point.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            TextButton(onClick = onOpenWeight) { Text("Open weight log") }
 
             Text("Typical day", style = MaterialTheme.typography.titleMedium)
             CardChoice(

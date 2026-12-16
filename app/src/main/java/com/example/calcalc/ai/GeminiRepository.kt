@@ -53,7 +53,40 @@ class GeminiRepository(
     suspend fun sendTurn(
         history: List<Pair<String, TurnInput>>,
         current: TurnInput,
-    ): Result<MealParse> = withContext(Dispatchers.IO) {
+    ): Result<MealParse> = requestJson(
+        systemInstruction = MealPrompt.SYSTEM_INSTRUCTION,
+        responseSchema = MealPrompt.RESPONSE_SCHEMA,
+        history = history,
+        current = current,
+    ) { json -> moshi.adapter<MealParse>().fromJson(json) }
+
+    /**
+     * One turn of the routine builder. Same call path as meals; only the instruction, the schema
+     * (both from the shared `workout-prompt.json`) and the result type differ.
+     */
+    @OptIn(ExperimentalStdlibApi::class)
+    suspend fun sendRoutineTurn(
+        prompt: WorkoutPrompt,
+        history: List<Pair<String, TurnInput>>,
+        current: TurnInput,
+    ): Result<RoutineParse> = requestJson(
+        systemInstruction = prompt.systemInstruction,
+        responseSchema = prompt.responseSchema,
+        history = history,
+        current = current,
+    ) { json -> moshi.adapter<RoutineParse>().fromJson(json) }
+
+    /**
+     * Sends the conversation with a forced JSON schema and decodes the structured part of the
+     * answer with [decode]. Errors come back as [GeminiError]s the UI knows how to explain.
+     */
+    private suspend fun <T : Any> requestJson(
+        systemInstruction: String,
+        responseSchema: Map<String, Any>,
+        history: List<Pair<String, TurnInput>>,
+        current: TurnInput,
+        decode: (String) -> T?,
+    ): Result<T> = withContext(Dispatchers.IO) {
         val apiKey = apiKeyProvider()
         if (apiKey.isNullOrBlank()) return@withContext Result.failure(GeminiError.MissingKey)
 
@@ -65,11 +98,11 @@ class GeminiRepository(
         }
 
         val request = GeminiRequest(
-            systemInstruction = Content(parts = listOf(Part(text = MealPrompt.SYSTEM_INSTRUCTION))),
+            systemInstruction = Content(parts = listOf(Part(text = systemInstruction))),
             contents = contents,
             generationConfig = GenerationConfig(
                 responseMimeType = "application/json",
-                responseSchema = MealPrompt.RESPONSE_SCHEMA,
+                responseSchema = responseSchema,
                 thinkingConfig = ThinkingConfig(thinkingLevel = modelOption.thinkingLevel),
             ),
         )
@@ -83,8 +116,7 @@ class GeminiRepository(
                     ?: parts.firstNotNullOfOrNull { it.text }
                     ?: throw GeminiError.Unexpected("Gemini returned an empty response.")
 
-                moshi.adapter<MealParse>().fromJson(json)
-                    ?: throw GeminiError.Unexpected("Couldn't read Gemini's response.")
+                decode(json) ?: throw GeminiError.Unexpected("Couldn't read Gemini's response.")
             }
             .recoverCatching { throw it.toGeminiError(modelOption.id) }
     }

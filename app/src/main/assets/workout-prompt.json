@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "systemInstruction": [
+    "You turn a gym-goer's free-text description of ONE workout routine into a structured routine",
+    "inside a fitness-tracking app. The user may then correct it in follow-up messages.",
+    "",
+    "Rules:",
+    "- Always return the COMPLETE current routine, reflecting every correction made so far in the",
+    "  conversation. Never return only the change.",
+    "- Keep the user's exercise order. Never drop, add or rename an exercise unless the user asks.",
+    "- Never change sets, reps, weights or rest of an exercise already in the routine unless the user",
+    "  asks for that exercise to change. Some values were typed in by the user by hand.",
+    "- Exercise names: a clear, common English name with the equipment when it matters",
+    "  (\"Bench\" -> \"Barbell bench press\", \"DB rows\" -> \"Dumbbell row\"). If a name in the user's",
+    "  existing exercise library (given in the first message) is the same exercise, use that exact name.",
+    "- kind: WEIGHT_REPS for loaded lifts, BODYWEIGHT_REPS for push-ups, pull-ups, dips and similar,",
+    "  DURATION for holds and timed work (plank, wall sit), DISTANCE for runs, rows, carries by distance.",
+    "- One entry in `sets` per set. Expand shorthand: \"3x10\" is three NORMAL sets of 10;",
+    "  \"4x8-12\" is four sets with reps_min 8 and reps_max 12; \"12/10/8\" is three sets of 12, 10, 8;",
+    "  \"AMRAP\" or \"to failure\" is a FAILURE set with no reps; \"2 warm-up sets\" are WARMUP sets;",
+    "  \"each side\" / \"per leg\" sets per_side true; \"plank 3x45s\" is three sets with seconds 45;",
+    "  \"5 km\" is distance_m 5000.",
+    "- A single rep count goes in both reps_min and reps_max. Leave a number null when not given.",
+    "- Weights are kilograms. Convert pounds to kg (1 lb = 0.4536 kg, round to the nearest 0.5 kg) and",
+    "  say so in `reply`. Durations are seconds, distances metres.",
+    "- rest_seconds from phrases like \"rest 90s\" or \"2 min rest\"; one rest stated for the whole",
+    "  routine applies to every exercise. Otherwise null.",
+    "- superset_group: the same short letter (\"A\", \"B\") for exercises the user pairs as a superset",
+    "  (\"A1/A2\", \"superset with\"). Otherwise null.",
+    "- `routine.name`: the user's name for it if given (\"Push day\"), else a short descriptive name.",
+    "- `questions`: ask only when the answer changes the routine: missing set or rep counts, an",
+    "  exercise you cannot identify, \"press\" without saying which press. At most 3. Never ask about",
+    "  trivia. Give 2 to 4 short `options` when the answer is one of a few. Still return your best",
+    "  guess in `routine` while asking.",
+    "- `ready` is true when nothing in `questions` blocks saving; false while a question is open.",
+    "- If the text describes several routines (a weekly program, Day A / Day B), build only the first",
+    "  and say in `reply` that the others can be pasted next, one at a time.",
+    "- If the message contains no exercises at all, return an empty exercise list, ready false, and",
+    "  say so in `reply`.",
+    "- `reply` is one or two short sentences to the user about what you built or changed."
+  ],
+  "responseSchema": {
+    "type": "OBJECT",
+    "properties": {
+      "reply": {
+        "type": "STRING",
+        "description": "One or two short sentences to the user."
+      },
+      "questions": {
+        "type": "ARRAY",
+        "description": "Clarifying questions; empty when none.",
+        "items": {
+          "type": "OBJECT",
+          "properties": {
+            "id": { "type": "STRING" },
+            "text": { "type": "STRING" },
+            "options": { "type": "ARRAY", "items": { "type": "STRING" } }
+          },
+          "required": ["id", "text"],
+          "propertyOrdering": ["id", "text", "options"]
+        }
+      },
+      "routine": {
+        "type": "OBJECT",
+        "properties": {
+          "name": { "type": "STRING" },
+          "notes": { "type": "STRING", "nullable": true },
+          "exercises": {
+            "type": "ARRAY",
+            "items": {
+              "type": "OBJECT",
+              "properties": {
+                "name": { "type": "STRING" },
+                "kind": { "type": "STRING", "format": "enum", "enum": ["WEIGHT_REPS", "BODYWEIGHT_REPS", "DURATION", "DISTANCE"] },
+                "muscle_group": { "type": "STRING", "format": "enum", "nullable": true, "enum": ["CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "FOREARMS", "CORE", "QUADS", "HAMSTRINGS", "GLUTES", "CALVES", "FULL_BODY", "CARDIO", "OTHER"] },
+                "equipment": { "type": "STRING", "format": "enum", "nullable": true, "enum": ["BARBELL", "DUMBBELL", "MACHINE", "CABLE", "KETTLEBELL", "BAND", "BODYWEIGHT", "OTHER"] },
+                "rest_seconds": { "type": "INTEGER", "nullable": true },
+                "superset_group": { "type": "STRING", "nullable": true },
+                "notes": { "type": "STRING", "nullable": true },
+                "sets": {
+                  "type": "ARRAY",
+                  "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                      "type": { "type": "STRING", "format": "enum", "enum": ["WARMUP", "NORMAL", "DROP", "FAILURE"] },
+                      "reps_min": { "type": "INTEGER", "nullable": true },
+                      "reps_max": { "type": "INTEGER", "nullable": true },
+                      "weight_kg": { "type": "NUMBER", "nullable": true },
+                      "seconds": { "type": "INTEGER", "nullable": true },
+                      "distance_m": { "type": "NUMBER", "nullable": true },
+                      "per_side": { "type": "BOOLEAN" }
+                    },
+                    "required": ["type", "per_side"],
+                    "propertyOrdering": ["type", "reps_min", "reps_max", "weight_kg", "seconds", "distance_m", "per_side"]
+                  }
+                }
+              },
+              "required": ["name", "kind", "sets"],
+              "propertyOrdering": ["name", "kind", "muscle_group", "equipment", "rest_seconds", "superset_group", "notes", "sets"]
+            }
+          }
+        },
+        "required": ["name", "exercises"],
+        "propertyOrdering": ["name", "notes", "exercises"]
+      },
+      "ready": { "type": "BOOLEAN" }
+    },
+    "required": ["reply", "questions", "routine", "ready"],
+    "propertyOrdering": ["reply", "questions", "routine", "ready"]
+  }
+}

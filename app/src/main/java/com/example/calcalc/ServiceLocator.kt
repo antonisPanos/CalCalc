@@ -3,9 +3,11 @@ package com.example.calcalc
 import android.content.Context
 import com.example.calcalc.ai.GeminiClient
 import com.example.calcalc.ai.GeminiRepository
+import com.example.calcalc.ai.WorkoutPrompt
 import com.example.calcalc.auth.AuthRepository
 import com.example.calcalc.data.ApiKeyStore
 import com.example.calcalc.data.UserDataRepository
+import com.example.calcalc.data.WorkoutRepository
 
 /**
  * Hand-rolled dependency container. A single-user app with a handful of screens does not
@@ -46,5 +48,21 @@ object ServiceLocator {
             ?: error("No signed-in user; a data screen was shown outside the sign-in gate.")
         cachedRepo?.let { (cachedUid, repo) -> if (cachedUid == uid) return repo }
         return UserDataRepository(uid).also { cachedRepo = uid to it }
+    }
+
+    /** The routine builder's prompt, read once from the shared `workout-prompt.json` asset. */
+    val workoutPrompt: WorkoutPrompt by lazy {
+        val json = appContext.assets.open(WorkoutPrompt.ASSET_NAME).bufferedReader().use { it.readText() }
+        WorkoutPrompt.parse(json, GeminiClient.moshi)
+    }
+
+    @Volatile private var cachedWorkoutRepo: Pair<String, WorkoutRepository>? = null
+
+    /** Same contract as [userRepository]: only inside the signed-in part of the UI tree. */
+    fun workoutRepository(): WorkoutRepository {
+        val uid = authRepository.currentUid
+            ?: error("No signed-in user; a data screen was shown outside the sign-in gate.")
+        cachedWorkoutRepo?.let { (cachedUid, repo) -> if (cachedUid == uid) return repo }
+        return WorkoutRepository(uid).also { cachedWorkoutRepo = uid to it }
     }
 }
