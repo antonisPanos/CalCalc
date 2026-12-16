@@ -302,6 +302,10 @@ private fun SessionList(
     val progress = WorkoutSession.progress(session.exercises)
     // Which exercise is open; defaults to the first one still to do.
     var openIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var gifExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    gifExerciseId?.let { id ->
+        exercisesById[id]?.let { ex -> ExerciseGifSheet(ex, onDismiss = { gifExerciseId = null }) }
+    }
     val effectiveOpen = openIndex ?: order.firstOrNull { session.exercises[it].completedAt == null }
 
     LazyColumn(
@@ -340,6 +344,7 @@ private fun SessionList(
                     viewModel.removeExercise(index)
                 },
                 onNotes = { viewModel.setNotes(index, it) },
+                onGif = { gifExerciseId = exercise.exerciseId },
             )
         }
         item {
@@ -363,6 +368,7 @@ private fun SessionExerciseCard(
     onRemoveSet: (Int) -> Unit,
     onRemoveExercise: () -> Unit,
     onNotes: (String?) -> Unit,
+    onGif: (() -> Unit)?,
 ) {
     val done = exercise.completedAt != null
     Card(
@@ -383,6 +389,16 @@ private fun SessionExerciseCard(
                 contentDescription = if (done) "Done" else "To do",
                 tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (library != null && onGif != null) {
+                ExerciseGifThumb(
+                    gifId = library.gifId,
+                    name = exercise.exerciseName,
+                    size = 44.dp,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .clickable(onClick = onGif),
+                )
+            }
             Column(
                 Modifier
                     .weight(1f)

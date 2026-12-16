@@ -58,7 +58,8 @@ reminders.
   a set starts a rest timer that sounds and vibrates when it ends, even with the app closed.
   Finish shows duration, sets, volume and new bests, and can copy the weights you used back into
   the routine. Finished workouts are listed by day in the workout journal, and Home shows
-  today's workout or the one in progress.
+  today's workout or the one in progress. Tap an exercise's thumbnail on a routine or during
+  a workout to see its GIF animated, or upload, replace or remove one (GIF only, up to 5 MB).
 
 The bottom bar is Profile · Journal · Log · Fasting · Workouts, with Home reached by the back
 arrow on each screen. Weight is opened from its card on Home or from Profile.
@@ -142,6 +143,8 @@ users/{uid}/training/active        the running session (absent when none); start
                                    every edit uses update so a late edit can't recreate it
 users/{uid}/workouts/{autoId}      routineId, routineName, dateLocal, startedAt, endedAt,
                                    notes, exerciseIds[], exercises[], totalVolumeKg
+users/{uid}/exerciseGifs/{autoId}  mimeType, sizeBytes, chunkCount, createdAt
+  .../chunks/{0..n}                data (Bytes, at most 900 000 each)
 ```
 
 The workouts documents are shared with CalCalc Web field for field, so they are mapped by hand
@@ -153,6 +156,12 @@ test pins its SHA-256.
 Finish writes the workout, each exercise's `last` and `best`, and the routine's
 `lastPerformedAt` in one batch, waits at most 4 s for the server, then deletes
 `training/active`. The rest timer is kept on the device only and fires through AlarmManager.
+
+Exercise GIFs live in Firestore as chunks so the project stays on the free Spark plan (no Cloud
+Storage). Upload writes the chunks, then the header, then the exercise's `gifId`, and deletes
+the old GIF last; a header with a missing chunk reads as no GIF. GIFs are decoded with the
+platform `ImageDecoder` (animated in the viewer, first frame as thumbnail), so no image library
+is needed.
 
 Daily fasting times are minutes from local midnight, not timestamps: "I stop eating at 8pm"
 is a wall-clock rule and must not drift with dates or timezones.

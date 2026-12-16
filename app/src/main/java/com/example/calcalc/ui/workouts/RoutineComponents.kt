@@ -72,6 +72,7 @@ fun RoutineExerciseList(
     draft: RoutineDraft,
     modifier: Modifier = Modifier,
     onEdit: ((Int) -> Unit)? = null,
+    trailing: (@Composable (Int) -> Unit)? = null,
 ) {
     Column(
         modifier
@@ -91,12 +92,14 @@ fun RoutineExerciseList(
         }
         draft.exercises.forEachIndexed { index, exercise ->
             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-            Column(
+            Row(
                 Modifier
                     .fillMaxWidth()
                     .then(if (onEdit != null) Modifier.clickable { onEdit(index) } else Modifier)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+            Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     exercise.supersetGroup?.let {
                         Text(
@@ -116,6 +119,8 @@ fun RoutineExerciseList(
                 exercise.notes?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+            trailing?.invoke(index)
             }
         }
     }
