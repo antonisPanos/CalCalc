@@ -83,12 +83,13 @@ fun WeightLineChart(
     points: List<DayValue>,
     projection: List<DayValue> = emptyList(),
     modifier: Modifier = Modifier,
+    emptyText: String = "Log a couple of weights to see a trend.",
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val dotColor = MaterialTheme.colorScheme.primary
     val projectionColor = MaterialTheme.colorScheme.secondary
 
-    ChartFrame(points.size < 2, modifier, emptyText = "Log a couple of weights to see a trend.") {
+    ChartFrame(points.size < 2, modifier, emptyText = emptyText) {
         Canvas(Modifier.fillMaxWidth().height(160.dp)) {
             val all = points + projection
             val minDay = all.minOf { it.date.toEpochDay() }

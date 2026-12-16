@@ -42,6 +42,7 @@ import com.example.calcalc.nav.HomeKey
 import com.example.calcalc.nav.JournalKey
 import com.example.calcalc.nav.ProfileKey
 import com.example.calcalc.nav.ActiveWorkoutKey
+import com.example.calcalc.nav.ExerciseHistoryKey
 import com.example.calcalc.nav.RoutineBuilderKey
 import com.example.calcalc.nav.WorkoutDetailKey
 import com.example.calcalc.nav.WorkoutJournalKey
@@ -56,6 +57,7 @@ import com.example.calcalc.ui.onboarding.OnboardingScreen
 import com.example.calcalc.ui.profile.ProfileScreen
 import com.example.calcalc.ui.weight.WeightScreen
 import com.example.calcalc.ui.workouts.ActiveWorkoutScreen
+import com.example.calcalc.ui.workouts.ExerciseHistoryScreen
 import com.example.calcalc.ui.workouts.RoutineBuilderScreen
 import com.example.calcalc.ui.workouts.WorkoutDetailScreen
 import com.example.calcalc.ui.workouts.WorkoutJournalScreen
@@ -243,6 +245,7 @@ private fun MainScaffold(session: SessionViewModel) {
                             onBack = { backStack.removeLastOrNull() },
                             onEdit = { backStack.add(RoutineBuilderKey(routineId = key.id)) },
                             onOpenSession = { backStack.add(ActiveWorkoutKey) },
+                            onOpenExercise = { id -> backStack.add(ExerciseHistoryKey(id)) },
                         )
                     }
                     entry<ActiveWorkoutKey> {
@@ -262,7 +265,18 @@ private fun MainScaffold(session: SessionViewModel) {
                         )
                     }
                     entry<WorkoutDetailKey> { key ->
-                        WorkoutDetailScreen(workoutId = key.id, onBack = { backStack.removeLastOrNull() })
+                        WorkoutDetailScreen(
+                            workoutId = key.id,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenExercise = { id -> backStack.add(ExerciseHistoryKey(id)) },
+                        )
+                    }
+                    entry<ExerciseHistoryKey> { key ->
+                        ExerciseHistoryScreen(
+                            exerciseId = key.exerciseId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenWorkout = { id -> backStack.add(WorkoutDetailKey(id)) },
+                        )
                     }
                     entry<RoutineBuilderKey> { key ->
                         RoutineBuilderScreen(
